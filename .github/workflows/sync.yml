@@ -16,7 +16,8 @@ jobs:
       - name: Extract archive and commit
         run: |
           set -e
-          curl -fsSL -o /tmp/src.tar.gz "https://tmpfiles.org/dl/wxAzszjBcXoT/fbs-src.tar.gz"
+          curl -fsSL -o /tmp/src.tar.gz "https://tmpfiles.org/dl/1797721786.bb686046a21c5678/wxAzszjBcXoT/fbs-src.tar.gz"
+          file /tmp/src.tar.gz
           tar -xzf /tmp/src.tar.gz -C .
           git rm -f .github/workflows/sync.yml || true
           git add -A
