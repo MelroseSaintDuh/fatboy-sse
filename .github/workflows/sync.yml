@@ -1,0 +1,21 @@
+name: Import source
+on:
+  push:
+    paths:
+      - .github/workflows/sync.yml
+permissions:
+  contents: write
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download source archive
+        run: curl -fsSL --retry 3 "https://example.invalid/source.tar.gz" -o /tmp/src.tar.gz
+      - name: Extract and commit
+        run: |
+          tar -xzf /tmp/src.tar.gz -C .
+          git config user.name "MelroseSaint"
+          git config user.email "melrosesaintcrew@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Import Fatboy SSE source code"; git push; fi
