@@ -24,6 +24,8 @@ export async function GET() {
         cloudinary: status.cloudinary,
         youtubeDataApi: status.youtube,
         socialApis: status.socialApis,
+        realtime: status.realtime,
+        adminLiveStream: db,
       },
       time: new Date().toISOString(),
     },

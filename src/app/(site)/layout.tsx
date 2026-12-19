@@ -1,6 +1,7 @@
 import { MusicPlayerProvider } from "@/components/site/Player";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { LiveRefresher } from "@/components/site/LiveRefresher";
 import { getNavigation, getPlayerTracks, getSiteSettings } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <main id="main" tabIndex={-1}>{children}</main>
         <SiteFooter footerNav={footerNav} primaryNav={primaryNav} settings={settings} />
       </div>
+      <LiveRefresher />
     </MusicPlayerProvider>
   );
 }

@@ -35,6 +35,13 @@ Production website and admin control room for Fatboy SSE: music catalogue, video
 - **Users & roles**, **Activity log**, **Site settings** (homepage copy, featured content, booking email, social links, navigation visibility and order), **SEO** (global defaults, per-page title/description/OG image/noindex, sitemap and robots).
 - **YouTube import:** pulls new uploads from the channel when `YOUTUBE_API_KEY` is set; otherwise the button shows a clear "not configured" notice.
 
+### Live updates (realtime)
+
+- **Public site:** one Supabase Realtime channel (`fb-public-content`) subscribes to Postgres Changes for the published-content tables. RLS returns only rows the public may see (published/scheduled-due releases, videos, social posts, announcements, events; verified press and portfolio; published photos; visible navigation; tracks of visible releases). Changes trigger a debounced `router.refresh()`.
+- **Admin:** private data uses the site's cookie session, not Supabase Auth, so admin screens open one authenticated Server-Sent Events stream (`/api/admin/live`, 401 without a session). It tails the private `live_changes` table, which triggers fill on content, bookings, settings, SEO, media, users and activity writes. Changes trigger a debounced `router.refresh()`.
+- **Connection handling:** one connection/channel per tab, no resubscribe on re-render. A dropped socket or failed stream shows a clear reconnecting/offline state, refetches immediately, retries with exponential backoff, falls back to periodic refetches while down, and refetches again after reconnecting.
+- **What is published:** only `releases`, `tracks`, `videos`, `social_posts`, `announcements`, `events`, `press_items`, `portfolio_items`, `photos` and `navigation_items` are in the `supabase_realtime` publication. `bookings`, `site_settings`, `seo_entries`, `media_assets`, `admin_users`, `admin_sessions`, `media_blobs`, `activity_logs`, `rate_limits` and `live_changes` are never published. SQL lives in `supabase/realtime.sql` and is appended to `supabase/schema.sql`.
+
 ## Content integrity rules
 
 - No invented dates, titles, streaming numbers, awards, press, endorsements or availability.
@@ -74,6 +81,7 @@ npm run start
 | --- | --- | --- |
 | `DATABASE_URL` | yes | Supabase Postgres pooler URL. `sslmode=require` is stripped and TLS uses `rejectUnauthorized:false` for the pooler. |
 | `SESSION_SECRET` | yes | Signs admin session cookies. Use a long random value. |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | for live updates | Supabase project URL and browser-safe anon/publishable key. Used by the public client for Supabase Realtime (RLS-filtered). Without them, the public status pill shows offline and the site falls back to periodic refetch. |
 | `NEXT_PUBLIC_SITE_URL` | yes | Canonical site URL for metadata and sitemap. |
 | `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_BOOTSTRAP_NAME` | for `db:seed` | First owner account. Change the password in Users & roles after first sign-in. |
 | `BOOKING_NOTIFICATION_EMAIL` | optional | Where new-inquiry notifications go (site setting overrides this). |
@@ -83,7 +91,7 @@ npm run start
 | `INSTAGRAM_ACCESS_TOKEN`, `TIKTOK_ACCESS_TOKEN`, `FACEBOOK_PAGE_ACCESS_TOKEN` | optional | Reserved for future social sync; not needed for the curated Wire. |
 | `SERVER_ACTION_ALLOWED_ORIGINS` | local QA only | Comma-separated extra hosts allowed to call Server Actions and uploads. Leave unset on Vercel; it exists only so a preview proxy can be used during testing. |
 
-Vercel production environment variables needed at launch: `DATABASE_URL`, `SESSION_SECRET`, `NEXT_PUBLIC_SITE_URL`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_BOOTSTRAP_NAME`, `BOOKING_NOTIFICATION_EMAIL`. Do not add placeholder integration keys; add the optional ones when real credentials exist, then redeploy.
+Vercel production environment variables needed at launch: `DATABASE_URL`, `SESSION_SECRET`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_BOOTSTRAP_NAME`, `BOOKING_NOTIFICATION_EMAIL`. Do not add placeholder integration keys; add the optional ones when real credentials exist, then redeploy.
 
 ## Testing
 
@@ -115,16 +123,24 @@ supabase/schema.sql      tables, indexes, triggers, RLS
 scripts/                 check-colors, setup-db, seed, seed-media, generate-seed
 tests/unit/              Vitest
 tests/e2e/               Playwright + axe
+supabase/realtime.sql    RLS policies, realtime publication, private live-change feed
 ```
 
 ## Security notes
 
-- Supabase Row Level Security is enabled; only the server (service connection) reads and writes. The database URL never reaches the browser.
+- Supabase Row Level Security is enabled on every public table. Only public-content tables have `SELECT` granted to `anon`, filtered by RLS to public rows; private tables have no anon grants or policies and are not in the realtime publication. The server uses the owner database connection for writes; the database URL never reaches the browser.
 - Admin mutations run through Server Actions or authenticated route handlers; every one re-checks the session and role. Admin APIs return 401 to visitors; admin pages redirect to `/admin/login`.
 - Uploads are validated by magic bytes (SVG rejected), size-limited to 3 MB, and served from `/api/media/[id]` with a locked-down content type. Cloudinary-hosted assets are served from Cloudinary's CDN.
 - Booking submissions are rate limited per IP hash (4 per hour), checked for honeypot and timing, validated with Zod and stored with a hashed IP only.
 - Login attempts are rate limited. Passwords are hashed with bcrypt and never shown again after account creation.
 - Security headers (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`) are set in `next.config.ts`.
+
+## Realtime QA and troubleshooting
+
+- Browser live state: the public pill shows `Live updates on` or a reconnecting/offline state with Refresh/Reconnect. Admin top bar shows `Live · auto-updating` or a reconnecting/offline state.
+- QA hook on public pages: `window.__fbLive.state()`, `window.__fbLive.dropSocket()` (simulates a dropped socket) and `window.__fbLive.reconnect()`.
+- Unauthenticated `/api/admin/live` returns 401. An anon Realtime subscriber to private tables gets zero events because those tables are not in the publication and have no anon grants or policies.
+- If the public pill says offline on a deployment, confirm `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set for the Production target before building, then redeploy.
 
 ## Deployment
 

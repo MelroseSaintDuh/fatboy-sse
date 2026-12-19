@@ -351,6 +351,7 @@ export interface IntegrationStatus {
   cloudinary: boolean;
   youtube: boolean;
   socialApis: boolean;
+  realtime: boolean;
 }
 
 export function getIntegrationStatus(): IntegrationStatus {
@@ -362,5 +363,6 @@ export function getIntegrationStatus(): IntegrationStatus {
     cloudinary: has(process.env.CLOUDINARY_CLOUD_NAME) && has(process.env.CLOUDINARY_API_KEY) && has(process.env.CLOUDINARY_API_SECRET),
     youtube: has(process.env.YOUTUBE_API_KEY),
     socialApis: has(process.env.INSTAGRAM_ACCESS_TOKEN) || has(process.env.TIKTOK_ACCESS_TOKEN) || has(process.env.FACEBOOK_PAGE_ACCESS_TOKEN),
+    realtime: has(process.env.NEXT_PUBLIC_SUPABASE_URL) && has(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
   };
 }

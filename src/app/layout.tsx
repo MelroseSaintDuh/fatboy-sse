@@ -4,6 +4,7 @@ import { getSeoSettings, getSiteSettings } from "@/lib/repository";
 import { getSiteUrl } from "@/lib/format";
 import "./globals.css";
 import "./mobile-titles.css";
+import "./live.css";
 
 // Font faces set --ff-* on <html>; globals.css maps those to the --font-* design tokens.
 // Keeping the names separate avoids a self-referencing custom property that falls back to Times.

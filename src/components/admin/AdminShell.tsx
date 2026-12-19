@@ -6,6 +6,7 @@ import { ADMIN_NAV } from "@/lib/admin-resources";
 import { ROLE_LABEL, can } from "@/lib/permissions";
 import type { Role } from "@/lib/types";
 import { logoutAction } from "@/app/admin/actions";
+import { AdminLiveBridge } from "@/components/admin/AdminLiveBridge";
 
 export function AdminShell({ user, children }: { user: { name: string; email: string; role: Role }; children: React.ReactNode }) {
   const pathname = usePathname();
@@ -45,9 +46,12 @@ export function AdminShell({ user, children }: { user: { name: string; email: st
             <span>Signed in as <strong>{user.name || user.email}</strong></span>
             <span className="admin-top__role">{ROLE_LABEL[user.role]}</span>
           </div>
-          <form action={logoutAction}>
-            <button type="submit" className="admin-btn admin-btn--sm admin-btn--ghost">Sign out</button>
-          </form>
+          <div className="admin-top__right">
+            <AdminLiveBridge />
+            <form action={logoutAction}>
+              <button type="submit" className="admin-btn admin-btn--sm admin-btn--ghost">Sign out</button>
+            </form>
+          </div>
         </div>
         <div className="admin-content">{children}</div>
       </div>

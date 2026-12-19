@@ -16,6 +16,7 @@
     "db:seed": "node --env-file-if-exists=.env.local scripts/seed.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "bcryptjs": "^3.0.2",
     "cloudinary": "^2.7.0",
     "motion": "^12.23.24",
