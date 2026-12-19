@@ -1,0 +1,8 @@
+/* Narrow screens: size long display headings so words like "CATALOGUE." stay whole. */
+@media (max-width: 520px) {
+  .page-intro__title {
+    font-size: clamp(2.35rem, 11.6vw, 3.6rem);
+    overflow-wrap: break-word;
+    line-height: 0.9;
+  }
+}
