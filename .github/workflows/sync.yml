@@ -10,8 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Download source archive
-        run: curl -fsSL --retry 3 "https://example.invalid/source.tar.gz" -o /tmp/src.tar.gz
+        run: curl -fsSL --retry 3 "https://tmpfiles.org/dl/1797719997.3c7278044ed4369a/wIABs5bh0djd/fbs-src.tar.gz" -o /tmp/src.tar.gz
       - name: Extract and commit
         run: |
           tar -xzf /tmp/src.tar.gz -C .
