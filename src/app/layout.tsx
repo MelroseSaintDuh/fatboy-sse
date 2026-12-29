@@ -32,7 +32,16 @@ export async function generateMetadata(): Promise<Metadata> {
       images: [{ url: seo.ogImageUrl, width: 1200, height: 630, alt: "Fatboy SSE — Official Digital Headquarters" }],
     },
     twitter: { card: "summary_large_image", title: seo.defaultTitle, description: seo.defaultDescription },
-    icons: { icon: "/icon.svg", apple: "/icon.svg" },
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    },
     robots: { index: true, follow: true },
     formatDetection: { telephone: false, address: false, email: false },
   };
@@ -46,9 +55,29 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const base = getSiteUrl();
+  const organizationJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Fatboy SSE",
+    url: base,
+    logo: {
+      "@type": "ImageObject",
+      url: `${base}/icon-512.png`,
+      width: 512,
+      height: 512,
+    },
+    image: `${base}/icon-512.png`,
+  };
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c") }}
+        />
+        {children}
+      </body>
     </html>
   );
 }
