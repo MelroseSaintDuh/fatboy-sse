@@ -397,8 +397,11 @@ export function initMerchRail({ merch, reduce, cleanups, onModalChange }: RailAr
     if (!auto || reduce || openIndex !== null || size.width <= 0) return;
     const delay = active === null ? 1100 : 1800;
     const tickAuto = () => {
+      if (!auto || reduce || openIndex !== null) return;
+      autoTimer = 0;
+      // setActive calls syncAuto, which schedules the next tick as one tracked timer
       setActive(active === null ? 0 : (active + 1) % n);
-      autoTimer = window.setTimeout(tickAuto, 1800);
+      if (!autoTimer) syncAuto();
     };
     autoTimer = window.setTimeout(tickAuto, delay);
   };
@@ -603,7 +606,7 @@ export function initMerchRail({ merch, reduce, cleanups, onModalChange }: RailAr
   const onPointerCancel = (e: PointerEvent) => finishPointer(e, true);
 
   const onPointerLeave = (e: PointerEvent) => {
-    if (e.pointerType !== "mouse" || ptr.id >= 0 || size.carousel) return;
+    if (e.pointerType !== "mouse" || ptr.id >= 0 || size.carousel || openIndex !== null) return;
     if (document.activeElement?.matches("[data-garment]:focus-visible")) return;
     setActive(null);
   };
