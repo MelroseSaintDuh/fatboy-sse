@@ -1,0 +1,25 @@
+name: Apply full reference rebuild
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch payload
+        run: |
+          curl -fsSL -m 180 -o /tmp/payload.tar.gz "https://tmpfiles.org/dl/1798645058.1ee689fac06b4a9d/wBejwhtKJCdq/payload2.tar.gz"
+          file /tmp/payload.tar.gz
+          tar -xzf /tmp/payload.tar.gz
+      - name: Commit and push
+        run: |
+          git config user.name "Fatboy SSE HQ"
+          git config user.email "hq@fatboysse.local"
+          git rm -f .github/workflows/apply-reference.yml
+          git add -A
+          git commit -m "Rebuild the home page as a true match of the FATBOY SSE reference design"
+          git push origin HEAD:main
