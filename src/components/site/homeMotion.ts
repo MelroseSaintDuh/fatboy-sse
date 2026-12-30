@@ -5,6 +5,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { CATALOGUE } from "@/content/catalogue";
 import { BOX_SVG } from "./boxSvg";
+import { firePeekConfetti } from "./confetti";
+import { initMerchRail } from "./merchRail";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -63,14 +65,6 @@ const PLATFORMS: Platform[] = [
     href: "https://tidal.com/browse/artist/1102463810",
     icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l4 4-4 4-4-4zM18 4l4 4-4 4-4-4zM12 10l4 4-4 4-4-4z"></path></svg>',
   },
-];
-
-const GARMENT_PATTERN = [0, 1, 2, 3, 2, 0, 3, 1, 3, 2, 1, 0];
-const GARMENT_TYPES = [
-  { name: "VAN TEE", price: "$45" },
-  { name: "FLAME TEE", price: "$40" },
-  { name: "WORDMARK TEE", price: "$48" },
-  { name: "SIGNATURE TEE", price: "$38" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -343,78 +337,20 @@ export function initHomeMotion(): Cleanup {
     const cta = q<HTMLElement>(".merch-cta-block", merch);
     const word = q<HTMLElement>(".merch-stage-word", merch);
     const sigPaths = qa<SVGPathElement>(".merch-stage-signature path", merch);
-    const garments = qa<HTMLElement>("[data-garment]", merch);
-    const caption = q<HTMLElement>(".rail-caption", merch);
-    const dataStage = q<HTMLElement>("[data-stage]", merch);
-    let railTimer = 0;
-    let railActive = 0;
     let railTl: gsap.core.Timeline | null = null;
-    let railLayout: (animate: boolean) => void = () => undefined;
 
-    if (garments.length && dataStage) {
-      // Reset inner faces so every tee shows its artwork
-      garments.forEach((g) => {
-        const turn = g.querySelector<HTMLElement>("[data-turn]");
-        if (turn) {
-          turn.style.transform = "perspective(1100px) rotateY(0deg)";
-          turn.style.opacity = "1";
-        }
-      });
-      const setCaption = () => {
-        if (!caption) return;
-        const item = GARMENT_TYPES[GARMENT_PATTERN[railActive] ?? 0];
-        caption.innerHTML = `${item.name}<span class="rail-caption-price">${item.price}</span>`;
-        caption.classList.remove("animate-in", "fade-in");
-        void caption.offsetWidth;
-        caption.classList.add("animate-in", "fade-in");
-      };
-      const layout = (animate: boolean) => {
-        const stageW = dataStage.clientWidth;
-        const center = stageW / 2;
-        garments.forEach((g, i) => {
-          let d = i - railActive;
-          if (d > 6) d -= 12;
-          if (d < -6) d += 12;
-          const itemW = g.offsetWidth || 296;
-          const dist = Math.abs(d);
-          const x = center + (d === 0 ? 0 : Math.sign(d) * (217 + (dist - 1) * 136)) - itemW / 2;
-          if (animate) gsap.to(g, { x, duration: 0.85, ease: "power3.out", overwrite: "auto" });
-          else gsap.set(g, { x });
-          g.style.zIndex = String(30 - dist);
-          g.style.opacity = dist > 4 ? "0" : "1";
-          g.setAttribute("aria-pressed", String(d === 0));
-          g.tabIndex = d === 0 ? 0 : -1;
-          g.style.pointerEvents = dist > 2 ? "none" : "auto";
-        });
-      };
-      railLayout = layout;
-      const setRail = (i: number, animate = true) => {
-        railActive = ((i % garments.length) + garments.length) % garments.length;
-        layout(animate);
-        setCaption();
-      };
-      const restartAutoplay = () => {
-        window.clearInterval(railTimer);
-        if (!reduce) railTimer = window.setInterval(() => setRail(railActive + 1), 1800);
-      };
-      layout(false);
-      setCaption();
-      restartAutoplay();
-      garments.forEach((g, i) => {
-        const onClick = () => {
-          setRail(i);
-          restartAutoplay();
-        };
-        g.addEventListener("click", onClick);
-        cleanups.push(() => g.removeEventListener("click", onClick));
-      });
-      const onResize = () => railLayout(false);
-      window.addEventListener("resize", onResize);
-      cleanups.push(() => {
-        window.clearInterval(railTimer);
-        window.removeEventListener("resize", onResize);
-      });
-    }
+    // Reference clothing-rail physics + product detail modal
+    initMerchRail({
+      merch,
+      reduce,
+      cleanups,
+      onModalChange: (open) => {
+        document.documentElement.classList.toggle("rail-open", open);
+        if (!lenis) return;
+        if (open) lenis.stop();
+        else lenis.start();
+      },
+    });
 
     if (!reduce && stage && rail && intro && cta && word) {
       const ctx = gsap.context(() => {
@@ -492,7 +428,7 @@ export function initHomeMotion(): Cleanup {
   initStream(cleanups, reduce);
 
   /* ---------- 4b. Peek panel: play, skip, seek, volume ---------- */
-  initPeek(cleanups);
+  initPeek(cleanups, reduce);
 
   /* ---------- 3. Fan pass: swing, drag, flip + reveal ---------- */
   initFanPass(cleanups, reduce);
@@ -1122,7 +1058,7 @@ function initStream(cleanups: Cleanup[], reduce: boolean) {
 /* Peek panel                                                          */
 /* ================================================================== */
 
-function initPeek(cleanups: Cleanup[]) {
+function initPeek(cleanups: Cleanup[], reduce: boolean) {
   const frame = q<HTMLElement>(".peek-frame");
   if (!frame) return;
   const bar = q<HTMLButtonElement>(".peek-bar", frame);
@@ -1180,7 +1116,7 @@ function initPeek(cleanups: Cleanup[]) {
     const ctaClosedHtml = cta?.innerHTML ?? "";
     const CHEVRON_UP =
       '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>';
-    const setOpen = (open: boolean) => {
+    const setOpen = (open: boolean, x?: number, y?: number) => {
       if (cta) cta.innerHTML = open ? CHEVRON_UP : ctaClosedHtml;
       if (open) {
         frame.setAttribute("data-open", "");
@@ -1198,6 +1134,12 @@ function initPeek(cleanups: Cleanup[]) {
           audio.muted = false;
           void audio.play().catch(() => undefined);
         }
+        if (!reduce) {
+          const r = bar.getBoundingClientRect();
+          const px = x ?? r.left + r.width / 2;
+          const py = y ?? r.top + r.height / 2;
+          gsap.delayedCall(0.06, () => firePeekConfetti(px, py));
+        }
       } else {
         frame.removeAttribute("data-open");
         bar.setAttribute("aria-expanded", "false");
@@ -1212,7 +1154,11 @@ function initPeek(cleanups: Cleanup[]) {
         audio?.pause();
       }
     };
-    const onBar = () => setOpen(!frame.hasAttribute("data-open"));
+    const onBar = (e: MouseEvent) => {
+      const opening = !frame.hasAttribute("data-open");
+      const fromClick = e.detail > 0 && e.clientX > 0;
+      setOpen(opening, fromClick ? e.clientX : undefined, fromClick ? e.clientY : undefined);
+    };
     bar.addEventListener("click", onBar);
     cleanups.push(() => bar.removeEventListener("click", onBar));
 
