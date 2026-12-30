@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Fatboy SSE stamp">
+  <defs>
+    <path id="ring" d="M50,50 m-35,0 a35,35 0 1,1 70,0 a35,35 0 1,1 -70,0"/>
+  </defs>
+  <circle cx="50" cy="50" r="47.5" fill="#0a0a0a" stroke="#3ddc84" stroke-width="2.5"/>
+  <circle cx="50" cy="50" r="27" fill="none" stroke="#3ddc84" stroke-width="1.6"/>
+  <text fill="#3ddc84" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" letter-spacing="2.2">
+    <textPath href="#ring" startOffset="0">FATBOY SSE · IRVINGTON · NJ · EST. MMXVI ·</textPath>
+  </text>
+  <text x="50" y="55" text-anchor="middle" fill="#f5f5f5" font-family="Arial Black, Arial, sans-serif" font-size="19" font-weight="900" letter-spacing="0.5">FB</text>
+  <text x="50" y="68" text-anchor="middle" fill="#3ddc84" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700" letter-spacing="2">SSE</text>
+</svg>

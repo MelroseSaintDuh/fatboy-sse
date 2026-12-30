@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Brigends Expanded";
+  src: url("/fonts/BrigendExpanded.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@layer legacy {
 /* Fatboy SSE HQ — "FATBOY SSE: Tru" identity.
    Green on near-black, wide Archivo display, Geist body. Tokens live here only. */
 
@@ -36,7 +44,7 @@
   --chalk-muted: rgba(245, 245, 245, 0.68);
   --ink-muted: rgba(245, 245, 245, 0.68);
 
-  --font-display: var(--ff-display), "Archivo", "Arial Black", sans-serif;
+  --font-display: "Brigends Expanded", var(--ff-display), "Archivo", "Arial Black", sans-serif;
   --font-body: var(--ff-body), "Geist", Arial, sans-serif;
   --font-mono: var(--ff-body), "Geist", Arial, sans-serif;
   --gutter: clamp(20px, 4vw, 58px);
@@ -1092,4 +1100,6 @@ ul, ol { margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
 }

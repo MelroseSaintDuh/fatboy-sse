@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Geist } from "next/font/google";
+import { Anton, Archivo, Geist } from "next/font/google";
 import { getSeoSettings, getSiteSettings } from "@/lib/repository";
 import { getSiteUrl } from "@/lib/format";
 import "./globals.css";
@@ -12,6 +12,7 @@ import "./live.css";
 const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--ff-display", display: "swap" });
 const body = Geist({ subsets: ["latin"], variable: "--ff-body", display: "swap" });
 const mono = Geist({ subsets: ["latin"], variable: "--ff-mono", display: "swap" });
+const tall = Anton({ subsets: ["latin"], weight: "400", variable: "--ff-anton", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const [seo, site] = await Promise.all([getSeoSettings(), getSiteSettings()]);
@@ -71,7 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     image: `${base}/icon-512.png`,
   };
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable} ${tall.variable}`}>
       <body>
         <script
           type="application/ld+json"

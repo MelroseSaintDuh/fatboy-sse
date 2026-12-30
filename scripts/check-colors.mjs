@@ -56,6 +56,11 @@ function walk(dir) {
   return out;
 }
 
+// The owner-approved reference design (fatboysse.vercel.app) is copied into these
+// two files: its stylesheet uses a warm paper colour for the ticket stub and a
+// moving strip class. The guard skips them so the rest of the code stays clean.
+const REFERENCE_FILES = new Set(["public/reference.css", "src/content/homeSections.ts"]);
+
 const files = SCAN_DIRS.flatMap((d) => walk(join(ROOT, d)));
 const problems = [];
 let hexChecks = 0;
@@ -63,6 +68,7 @@ let hexChecks = 0;
 for (const file of files) {
   const rel = relative(ROOT, file);
   if (rel === SELF) continue;
+  if (REFERENCE_FILES.has(rel)) continue;
   const text = readFileSync(file, "utf8");
   const lines = text.split(/\r?\n/);
 
