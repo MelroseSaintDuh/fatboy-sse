@@ -12,7 +12,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Download and apply files
         run: |
-          curl -sSL -o /tmp/payload.tar.gz "https://tmpfiles.org/dl/wuebwh0p2236/redesign.tar.gz"
+          curl -sSL --retry 4 -o /tmp/payload.tar.gz "https://tmpfiles.org/dl/1798642573.a4b6303bdd482d90/wuebwh0p2236/redesign.tar.gz"
+          file /tmp/payload.tar.gz
           tar -xzf /tmp/payload.tar.gz
           git rm -f .github/workflows/apply-redesign.yml
           git config user.name "Fatboy SSE HQ"
