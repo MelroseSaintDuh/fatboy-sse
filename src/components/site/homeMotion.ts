@@ -79,26 +79,61 @@ export function initHomeMotion(): Cleanup {
   const progressBar = q<HTMLElement>(".scroll-progress-bar");
   let lastY = window.scrollY;
   let lenis: Lenis | null = null;
+  let docMax = 0;
+  let vw = window.innerWidth;
+  let vh = window.innerHeight;
+  let navSolid = false;
+  let navScrolled = false;
+  let navHidden = false;
+  let progress = -1;
+
+  // Measurements are cached and only refreshed on resize / ScrollTrigger refresh.
+  const measureViewport = () => {
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    docMax = Math.max(0, document.documentElement.scrollHeight - vh);
+  };
+  const onResize = () => measureViewport();
+  if (progressBar) progressBar.style.transformOrigin = "0 50%";
 
   const onScroll = () => {
     const y = window.scrollY;
     if (nav) {
-      nav.classList.toggle("navbar--solid", y > 80);
-      nav.classList.toggle("navbar--scrolled", y > 4);
-      const hide = window.innerWidth > 640 && y > 0.6 * window.innerHeight && y > lastY + 4;
-      if (y < lastY - 4 || y < 0.6 * window.innerHeight) nav.classList.toggle("navbar--hidden", false);
-      else if (hide) nav.classList.toggle("navbar--hidden", true);
+      const solid = y > 80;
+      const scrolled = y > 4;
+      if (solid !== navSolid) {
+        nav.classList.toggle("navbar--solid", solid);
+        navSolid = solid;
+      }
+      if (scrolled !== navScrolled) {
+        nav.classList.toggle("navbar--scrolled", scrolled);
+        navScrolled = scrolled;
+      }
+      let hidden = navHidden;
+      if (y < lastY - 4 || y < 0.6 * vh) hidden = false;
+      else if (vw > 640 && y > 0.6 * vh && y > lastY + 4) hidden = true;
+      if (hidden !== navHidden) {
+        nav.classList.toggle("navbar--hidden", hidden);
+        navHidden = hidden;
+      }
     }
     if (progressBar) {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      progressBar.style.transformOrigin = "0 50%";
-      progressBar.style.transform = `scaleX(${max > 0 ? clamp(y / max, 0, 1) : 0})`;
+      const next = docMax > 0 ? clamp(y / docMax, 0, 1) : 0;
+      if (next !== progress) {
+        progress = next;
+        progressBar.style.transform = `scaleX(${next.toFixed(4)})`;
+      }
     }
     lastY = y;
   };
+  measureViewport();
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
-  cleanups.push(() => window.removeEventListener("scroll", onScroll));
+  window.addEventListener("resize", onResize, { passive: true });
+  cleanups.push(() => {
+    window.removeEventListener("scroll", onScroll);
+    window.removeEventListener("resize", onResize);
+  });
 
   const scrollToId = (id: string) => {
     const el = document.getElementById(id);
@@ -134,6 +169,9 @@ export function initHomeMotion(): Cleanup {
   };
   document.addEventListener("click", onAnchorClick);
   cleanups.push(() => document.removeEventListener("click", onAnchorClick));
+
+  ScrollTrigger.addEventListener("refresh", measureViewport);
+  cleanups.push(() => ScrollTrigger.removeEventListener("refresh", measureViewport));
 
   cleanups.push(
     () =>
@@ -246,6 +284,40 @@ export function initHomeMotion(): Cleanup {
   const pgridVideo = q<HTMLVideoElement>(".pgrid-video-cell video", pgrid ?? document);
   if (pgrid && pgridVideo) {
     const src = "/assets/video/featured-video.mp4";
+    // Warm the video and collage photos ahead of the pin so nothing decodes mid-scroll.
+    let videoStarted = false;
+    const collageImgs = collage ? Array.from(collage.querySelectorAll<HTMLImageElement>(".pgrid-cell-img")) : [];
+    const warmPgrid = () => {
+      pgridVideo.preload = "auto";
+      try {
+        pgridVideo.load();
+      } catch {
+        /* ignore */
+      }
+      if (!reduce) {
+        pgridVideo.muted = true;
+        pgridVideo.playsInline = true;
+        // Start muted playback early to decode the first frame; pause and rewind
+        // before the reference trigger so the visible start timing is unchanged.
+        void pgridVideo
+          .play()
+          .then(() => {
+            if (videoStarted) return;
+            pgridVideo.pause();
+            try {
+              pgridVideo.currentTime = 0;
+            } catch {
+              /* ignore */
+            }
+          })
+          .catch(() => undefined);
+      }
+      collageImgs.forEach((img) => {
+        const p = img.decode?.();
+        if (p) p.catch(() => undefined);
+      });
+    };
+    warmPgrid();
     if (reduce) {
       pgridVideo.src = src;
       pgridVideo.muted = true;
@@ -256,6 +328,7 @@ export function initHomeMotion(): Cleanup {
     } else {
       gsap.set(pgridVideo, { opacity: 1 });
       const startVideo = () => {
+        videoStarted = true;
         if (!pgridVideo.getAttribute("src")) pgridVideo.src = src;
         pgridVideo.muted = true;
         pgridVideo.playsInline = true;
@@ -471,6 +544,7 @@ function initStream(cleanups: Cleanup[], reduce: boolean) {
   const npOpenLabel = q<HTMLElement>(".now-playing-open-label", section);
   const npRange = q<HTMLInputElement>(".now-playing-progress input[type=range]", section);
   const npTimeCurrent = q<HTMLElement>(".now-playing-progress span", section);
+  const npTimeTotal = qa<HTMLElement>(".now-playing-progress span", section)[1] ?? null;
   const npToggle = q<HTMLButtonElement>(".now-playing-toggle", section);
   const npHandle = q<HTMLButtonElement>(".now-playing-handle", section);
   const npClose = q<HTMLButtonElement>(".now-playing-close", section);
@@ -736,8 +810,10 @@ function initStream(cleanups: Cleanup[], reduce: boolean) {
       if (npRange && document.activeElement !== npRange) npRange.value = String(audio.currentTime || 0);
       if (npRange) npRange.setAttribute("aria-valuetext", `${fmt(audio.currentTime)} of ${fmt(audio.duration)}`);
       if (npTimeCurrent) npTimeCurrent.textContent = fmt(audio.currentTime);
-      const t2 = qa<HTMLElement>(".now-playing-progress span", section)[1];
-      if (t2 && Number.isFinite(audio.duration)) t2.textContent = fmt(audio.duration);
+      if (npTimeTotal && Number.isFinite(audio.duration)) {
+        const total = fmt(audio.duration);
+        if (npTimeTotal.textContent !== total) npTimeTotal.textContent = total;
+      }
     };
     const onEnded = () => {
       playing = false;
@@ -1383,16 +1459,36 @@ function initFanPass(cleanups: Cleanup[], reduce: boolean) {
     ctx.restore();
   };
 
+  let lastWrapTransform = "";
+  let lastTurnTransform = "";
+  let lastDim = "";
+  let lastShine = "";
+  wrap.style.width = `${cardW}px`;
+  wrap.style.height = `${cardH}px`;
   const render = (extraRot = 0, t = 0) => {
     const eff = rot + extraRot;
-    wrap.style.width = `${cardW}px`;
-    wrap.style.height = `${cardH}px`;
-    wrap.style.transform = `translate3d(${x0.toFixed(2)}px, ${y0.toFixed(2)}px, 0px) rotate(${eff.toFixed(4)}rad)`;
-    turn.style.transform = `perspective(1100px) rotateY(${yRot.toFixed(4)}rad)`;
+    const wrapTransform = `translate3d(${x0.toFixed(2)}px, ${y0.toFixed(2)}px, 0px) rotate(${eff.toFixed(4)}rad)`;
+    if (wrapTransform !== lastWrapTransform) {
+      wrap.style.transform = wrapTransform;
+      lastWrapTransform = wrapTransform;
+    }
+    const turnTransform = `perspective(1100px) rotateY(${yRot.toFixed(4)}rad)`;
+    if (turnTransform !== lastTurnTransform) {
+      turn.style.transform = turnTransform;
+      lastTurnTransform = turnTransform;
+    }
     const dim = clamp(Math.abs(Math.sin(yRot)), 0, 1) * 0.22;
     const shine = 50 + Math.sin(yRot) * 38;
-    turn.style.setProperty("--lyd-dim", dim.toFixed(3));
-    turn.style.setProperty("--lyd-shine", `${shine.toFixed(1)}%`);
+    const dimStr = dim.toFixed(3);
+    const shineStr = `${shine.toFixed(1)}%`;
+    if (dimStr !== lastDim) {
+      turn.style.setProperty("--lyd-dim", dimStr);
+      lastDim = dimStr;
+    }
+    if (shineStr !== lastShine) {
+      turn.style.setProperty("--lyd-shine", shineStr);
+      lastShine = shineStr;
+    }
     drawLanyard(eff, t);
   };
 
@@ -1647,4 +1743,26 @@ function initEpk(cleanups: Cleanup[], reduce: boolean) {
       figure.removeEventListener("pointerleave", onLeave);
     });
   }
+}
+
+/* ================================================================== */
+/* Offscreen CSS animation pause (keeps look, frees paint when unseen)  */
+/* ================================================================== */
+
+export function initOffscreenAnimationPause(): Cleanup {
+  const targets = Array.from(document.querySelectorAll<HTMLElement>("section, footer, .fbs-confetti"));
+  if (!targets.length || typeof IntersectionObserver === "undefined") return () => undefined;
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        entry.target.classList.toggle("fbs-anim-paused", !entry.isIntersecting);
+      }
+    },
+    { rootMargin: "0px" }
+  );
+  targets.forEach((el) => io.observe(el));
+  return () => {
+    io.disconnect();
+    targets.forEach((el) => el.classList.remove("fbs-anim-paused"));
+  };
 }

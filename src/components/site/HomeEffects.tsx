@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { initHomeMotion } from "./homeMotion";
+import { initHomeMotion, initOffscreenAnimationPause } from "./homeMotion";
 
 const MENU = [
   ["Music", "#stream"],
@@ -84,16 +84,29 @@ export function HomeEffects() {
           layer.appendChild(bit);
         }
         document.body.appendChild(layer);
-        const onConfettiScroll = () => {
-          const top = host.getBoundingClientRect().top + window.scrollY;
-          const bottom = stream.getBoundingClientRect().bottom + window.scrollY;
-          const show = window.scrollY + window.innerHeight > top && window.scrollY < bottom;
-          layer.style.display = show ? "block" : "none";
+        let confTop = 0;
+        let confBottom = 0;
+        let confVh = window.innerHeight;
+        let confShown: boolean | null = null;
+        const measureConfetti = () => {
+          confTop = host.getBoundingClientRect().top + window.scrollY;
+          confBottom = stream.getBoundingClientRect().bottom + window.scrollY;
+          confVh = window.innerHeight;
         };
+        const onConfettiScroll = () => {
+          const show = window.scrollY + confVh > confTop && window.scrollY < confBottom;
+          if (show !== confShown) {
+            confShown = show;
+            layer.style.display = show ? "block" : "none";
+          }
+        };
+        measureConfetti();
         onConfettiScroll();
         window.addEventListener("scroll", onConfettiScroll, { passive: true });
+        window.addEventListener("resize", measureConfetti, { passive: true });
         cleanups.push(() => {
           window.removeEventListener("scroll", onConfettiScroll);
+          window.removeEventListener("resize", measureConfetti);
           layer.remove();
         });
       }
@@ -131,6 +144,8 @@ export function HomeEffects() {
       fanForm.addEventListener("submit", onSubmit);
       cleanups.push(() => fanForm.removeEventListener("submit", onSubmit));
     }
+
+    cleanups.push(initOffscreenAnimationPause());
 
     return () => cleanups.forEach((fn) => fn());
   }, []);

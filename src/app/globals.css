@@ -1103,3 +1103,17 @@ ul, ol { margin: 0; padding: 0; }
 }
 
 }
+
+
+/* --------------------------------- home smoothness -------------------------- */
+/* Offscreen CSS animations (marquees, shimmer, confetti, pulses) pause while
+   their section is outside the viewport. The look and timing are unchanged
+   when the section is on screen. */
+.fbs-anim-paused,
+.fbs-anim-paused *,
+.fbs-anim-paused::before,
+.fbs-anim-paused::after,
+.fbs-anim-paused *::before,
+.fbs-anim-paused *::after {
+  animation-play-state: paused !important;
+}

@@ -127,13 +127,44 @@ export function initMerchRail({ merch, reduce, cleanups, onModalChange }: RailAr
     turnEls.push(turn ?? swing);
     tagEls.push(tag);
     drapeEls.push(Array.from(el.querySelectorAll<HTMLElement>("[data-drape]")));
-    shadeEls.push(
-      Array.from(el.querySelectorAll<HTMLElement>("[data-turn] span")).filter((s) => s.style.getPropertyValue("--shade") !== ""),
+    const shades = Array.from(el.querySelectorAll<HTMLElement>("[data-turn] span")).filter(
+      (s) => s.style.getPropertyValue("--shade") !== "",
     );
+    // The reference draws the fabric shade with a CSS mask of the cutout. CSS
+    // masks of a large webp are very slow to raster on first reveal, so swap in
+    // a black silhouette image with the same geometry and alpha. The look is
+    // identical and the bitmap can be decoded ahead of the pin.
+    shades.forEach((shade) => {
+      const style = shade.getAttribute("style") || "";
+      const m = style.match(/mask:\s*url\(["']?([^"')]+)/);
+      if (!m) return;
+      const img = document.createElement("img");
+      img.src = m[1];
+      img.alt = "";
+      img.draggable = false;
+      img.decoding = "async";
+      img.loading = "eager";
+      img.className = "pointer-events-none absolute inset-0 size-full select-none object-contain object-top";
+      img.style.filter = "brightness(0)";
+      shade.style.removeProperty("mask");
+      shade.style.removeProperty("-webkit-mask");
+      shade.style.backgroundColor = "transparent";
+      shade.appendChild(img);
+    });
+    shadeEls.push(shades);
     swing.style.transformOrigin = "50% 1.2903225806451613%";
     swing.style.willChange = "transform";
-    if (turn) turn.style.willChange = "transform";
+    if (turn) {
+      turn.style.willChange = "transform";
+      turn.style.opacity = "1";
+    }
   });
+
+  // Last written values per tee: avoids rewriting identical transforms/vars.
+  type RState = { rx: number; turn: number; swing: number; drape: number; shade: number; tag: number; on: boolean };
+  const rs: RState[] = els.map(() => ({ rx: NaN, turn: NaN, swing: NaN, drape: NaN, shade: NaN, tag: NaN, on: false }));
+  const MAX_RENDER_PER_FRAME = 4;
+  let renderCursor = 0;
 
   /* ---------------- rail physics state ---------------- */
   const sp = {
@@ -172,25 +203,65 @@ export function initMerchRail({ merch, reduce, cleanups, onModalChange }: RailAr
     return scale * l * (sideWidth + r * r * (3 - 2 * r) * (0.94 - sideWidth));
   };
 
-  const render = (i: number) => {
-    const el = els[i];
+  const calcRender = (i: number) => {
     const h = size.h;
     const ez = h * l;
     const x = sp.x[i] ?? 0;
     const turnDeg = sp.turn[i] ?? -70;
     const swingDeg = sp.swing[i] ?? 0;
-    el.style.transform = `translate3d(${(x - ez / 2).toFixed(2)}px, 0px, 0px)`;
-    swingEls[i].style.transform = `rotate(${swingDeg.toFixed(3)}deg)`;
-    const turnEl = turnEls[i];
-    turnEl.style.transform = `perspective(1100px) rotateY(${turnDeg.toFixed(2)}deg)`;
-    turnEl.style.opacity = "1";
-    const drape = clamp(-0.018 * (sp.vswing[i] ?? 0), -5, 5);
-    drapeEls[i].forEach((d) => d.style.setProperty("--drape", `${drape.toFixed(3)}deg`));
     const rad = (turnDeg * Math.PI) / 180;
+    const drape = clamp(-0.018 * (sp.vswing[i] ?? 0), -5, 5);
     const shade = 1 - (0.66 + 0.34 * Math.max(0, 0.42 * Math.sin(rad) + 0.91 * Math.cos(rad)));
-    shadeEls[i].forEach((d) => d.style.setProperty("--shade", shade.toFixed(3)));
+    const tag = -12 + (sp.tag[i] ?? 0);
+    return { rx: x - ez / 2, turnDeg, swingDeg, drape, shade, tag };
+  };
+
+  const needsRender = (i: number) => {
+    const r = rs[i];
+    if (!r.on) return true;
+    const v = calcRender(i);
+    return (
+      Math.abs(v.rx - r.rx) > 0.004 ||
+      Math.abs(v.turnDeg - r.turn) > 0.004 ||
+      Math.abs(v.swingDeg - r.swing) > 0.0004 ||
+      Math.abs(v.drape - r.drape) > 0.0004 ||
+      Math.abs(v.shade - r.shade) > 0.0004 ||
+      Math.abs(v.tag - r.tag) > 0.004
+    );
+  };
+
+  const render = (i: number, force = false) => {
+    const r = rs[i];
+    if (!force && r.on && !needsRender(i)) return;
+    const v = calcRender(i);
+    if (force || !r.on || Math.abs(v.rx - r.rx) > 0.004) {
+      els[i].style.transform = `translate3d(${v.rx.toFixed(2)}px, 0px, 0px)`;
+      r.rx = v.rx;
+    }
+    if (force || !r.on || Math.abs(v.swingDeg - r.swing) > 0.0004) {
+      swingEls[i].style.transform = `rotate(${v.swingDeg.toFixed(3)}deg)`;
+      r.swing = v.swingDeg;
+    }
+    if (force || !r.on || Math.abs(v.turnDeg - r.turn) > 0.004) {
+      turnEls[i].style.transform = `perspective(1100px) rotateY(${v.turnDeg.toFixed(2)}deg)`;
+      r.turn = v.turnDeg;
+    }
+    if (force || !r.on || Math.abs(v.drape - r.drape) > 0.0004) {
+      const drapeStr = `${v.drape.toFixed(3)}deg`;
+      drapeEls[i].forEach((d) => d.style.setProperty("--drape", drapeStr));
+      r.drape = v.drape;
+    }
+    if (force || !r.on || Math.abs(v.shade - r.shade) > 0.0004) {
+      const shadeStr = v.shade.toFixed(3);
+      shadeEls[i].forEach((d) => d.style.setProperty("--shade", shadeStr));
+      r.shade = v.shade;
+    }
     const tagEl = tagEls[i];
-    if (tagEl) tagEl.style.transform = `rotate(${(-12 + (sp.tag[i] ?? 0)).toFixed(2)}deg)`;
+    if (tagEl && (force || !r.on || Math.abs(v.tag - r.tag) > 0.004)) {
+      tagEl.style.transform = `rotate(${v.tag.toFixed(2)}deg)`;
+      r.tag = v.tag;
+    }
+    r.on = true;
   };
 
   const computeTargets = () => {
@@ -224,16 +295,20 @@ export function initMerchRail({ merch, reduce, cleanups, onModalChange }: RailAr
       sp.vswing[i] = 0;
       sp.tag[i] = 0;
       sp.vtag[i] = 0;
-      render(i);
+      render(i, true);
     }
   };
 
   const step = (timeMs: number) => {
-    const dt = sp.last ? Math.min(0.034, (timeMs - sp.last) / 1000) : 1 / 60;
+    // Clamp delta and use enough fixed substeps so the springs behave the same
+    // at 60, 120 or a dropped 30 fps frame.
+    const elapsed = sp.last ? (timeMs - sp.last) / 1000 : 1 / 60;
+    const dt = Math.min(1 / 30, Math.max(0, elapsed));
     sp.last = timeMs;
     let moving = false;
-    const h = dt / 2;
-    for (let sub = 0; sub < 2; sub++) {
+    const substeps = Math.max(1, Math.min(4, Math.round(dt * 120)));
+    const h = dt / substeps;
+    for (let sub = 0; sub < substeps; sub++) {
       for (let i = 0; i < n; i++) {
         const v0 = sp.vx[i] ?? 0;
         if (i !== sp.drag) {
@@ -296,7 +371,6 @@ export function initMerchRail({ merch, reduce, cleanups, onModalChange }: RailAr
       }
     }
     for (let i = 0; i < n; i++) {
-      render(i);
       if (
         Math.abs(sp.vx[i] ?? 0) > 0.4 ||
         (timeMs > sp.free && Math.abs((sp.x[i] ?? 0) - (sp.tx[i] ?? 0)) > 0.25) ||
@@ -308,22 +382,57 @@ export function initMerchRail({ merch, reduce, cleanups, onModalChange }: RailAr
         Math.abs(sp.vtag[i] ?? 0) > 0.08
       ) {
         moving = true;
+        break;
       }
     }
     if (sp.drag >= 0 || timeMs < sp.free) moving = true;
+
+    // Spread the DOM writes: the active/dragged tee updates every frame, the
+    // rest rotate through the remaining budget in round-robin order so no tee
+    // starves and no frame writes all 12. Physics still advances for all 12.
+    const priority = sp.drag >= 0 ? sp.drag : active;
+    const renderBudget = () => {
+      let writes = 0;
+      if (priority !== null && priority >= 0 && priority < n && needsRender(priority)) {
+        render(priority);
+        writes++;
+      }
+      let scanned = 0;
+      while (writes < MAX_RENDER_PER_FRAME && scanned < n) {
+        const idx = (renderCursor + scanned) % n;
+        scanned++;
+        if (idx === priority) continue;
+        if (needsRender(idx)) {
+          render(idx);
+          writes++;
+          renderCursor = (idx + 1) % n;
+        }
+      }
+      let remaining = 0;
+      for (let i = 0; i < n; i++) if (needsRender(i)) remaining++;
+      return remaining;
+    };
+
     if (moving) {
+      renderBudget();
+      sp.raf = requestAnimationFrame(step);
+      return;
+    }
+    // Settled: snap the residual values, then finish any pending writes over
+    // the next frames instead of repainting every tee in this one.
+    sp.last = 0;
+    for (let i = 0; i < n; i++) {
+      if (timeMs > sp.free) sp.x[i] = sp.tx[i] ?? 0;
+      sp.swing[i] = 0;
+      sp.vswing[i] = 0;
+      sp.tag[i] = 0;
+      sp.vtag[i] = 0;
+    }
+    const remaining = renderBudget();
+    if (remaining > 0) {
       sp.raf = requestAnimationFrame(step);
     } else {
       sp.raf = 0;
-      sp.last = 0;
-      for (let i = 0; i < n; i++) {
-        if (timeMs > sp.free) sp.x[i] = sp.tx[i] ?? 0;
-        sp.swing[i] = 0;
-        sp.vswing[i] = 0;
-        sp.tag[i] = 0;
-        sp.vtag[i] = 0;
-        render(i);
-      }
     }
   };
 
@@ -361,7 +470,7 @@ export function initMerchRail({ merch, reduce, cleanups, onModalChange }: RailAr
         sp.vtag[i] = 0;
       }
     }
-    if (fresh || snap) for (let i = 0; i < n; i++) render(i);
+    if (fresh || snap) for (let i = 0; i < n; i++) render(i, true);
     startTick();
   };
 
@@ -376,7 +485,6 @@ export function initMerchRail({ merch, reduce, cleanups, onModalChange }: RailAr
     const item = itemAt(active);
     caption.innerHTML = `${item.name}<span class="rail-caption-price">${item.price}</span>`;
     caption.classList.remove("animate-in", "fade-in");
-    void caption.offsetWidth;
     caption.classList.add("animate-in", "fade-in");
   };
 
@@ -387,7 +495,8 @@ export function initMerchRail({ merch, reduce, cleanups, onModalChange }: RailAr
       if (on) el.setAttribute("data-front", "true");
       else el.removeAttribute("data-front");
       el.tabIndex = i === (active ?? 0) ? 0 : -1;
-      el.style.zIndex = on ? "30" : String(10 + i);
+      const z = on ? "30" : String(10 + i);
+      if (el.style.zIndex !== z) el.style.zIndex = z;
     });
     setCaption();
   };
@@ -1055,6 +1164,16 @@ export function initMerchRail({ merch, reduce, cleanups, onModalChange }: RailAr
   });
   ro.observe(dataStage);
   setSize(dataStage.clientWidth);
+
+  // Decode the tee cutouts ahead of the rail reveal so no image decodes during scroll.
+  const railImgs = Array.from(new Set(els.flatMap((el) => Array.from(el.querySelectorAll<HTMLImageElement>("img")))));
+  const warmRail = () => {
+    railImgs.forEach((img) => {
+      const p = img.decode?.();
+      if (p) p.catch(() => undefined);
+    });
+  };
+  warmRail();
   cleanups.push(() => {
     ro.disconnect();
     cancelAnimationFrame(sp.raf);
