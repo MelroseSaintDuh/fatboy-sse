@@ -9,7 +9,9 @@ import "./live.css";
 // Font faces set --ff-* on <html>; globals.css maps those to the --font-* design tokens.
 // Keeping the names separate avoids a self-referencing custom property that falls back to Times.
 // Archivo (wide variable axis) carries display, Geist carries body and labels.
-const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--ff-display", display: "swap" });
+// No wdth axis: the reference loads Archivo as a weight-only variable font, so
+// font-stretch values in its CSS are ignored there and must be ignored here too.
+const display = Archivo({ subsets: ["latin"], variable: "--ff-display", display: "swap" });
 const body = Geist({ subsets: ["latin"], variable: "--ff-body", display: "swap" });
 const mono = Geist({ subsets: ["latin"], variable: "--ff-mono", display: "swap" });
 const tall = Anton({ subsets: ["latin"], weight: "400", variable: "--ff-anton", display: "swap" });

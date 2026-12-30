@@ -4,7 +4,9 @@
 /* ---- Fatboy SSE HQ overrides on top of the reference stylesheet ---- */
 :root{--orange:#3ddc84;--orange-rgb:61,220,132;--on-accent:#111111;--accent-on-white:#111111;--black:#111111;--chrome:#c0c0c0;--white:#f5f5f5;--signature-accent:#3ddc84;--font-display:'Brigends Expanded',var(--ff-display),sans-serif;--font-geist:var(--ff-body),'Geist',Inter,sans-serif;--font-archivo:var(--ff-display),'Archivo',sans-serif;--font-anton:var(--ff-anton),'Anton',sans-serif}
 html{background:#111}
-body{cursor:auto!important}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{cursor:auto}
 .fbs-topbar{z-index:9000;height:26px;color:#f5f5f5;border-bottom:1px solid rgba(61,220,132,.55);font-family:var(--font-geist),Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;pointer-events:none;background:#0a0a0a;justify-content:center;align-items:center;padding:0 12px;font-size:.62rem;font-weight:600;display:flex;position:fixed;top:0;left:0;right:0}
 .fbs-topbar b{color:var(--orange);font-weight:600;margin-right:8px}
 .navbar-logo-img.fbs-stamp{width:36px;height:36px;border-radius:50%;display:block}
@@ -37,19 +39,24 @@ body:has(.hero-section){background:#111}
 .scroll-progress-track{z-index:9998;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 3px,transparent 3px 9px);width:100%;height:12px;position:fixed;top:34px;left:0;pointer-events:none}
 .scroll-progress-bar{width:100%;height:100%;background:repeating-linear-gradient(90deg,var(--orange) 0 3px,transparent 3px 9px)}
 
-/* Merch scroll choreography on our build (reference uses a scrubbed pin) */
+/* Merch scroll choreography on our build (GSAP scrub timeline in homeMotion.ts) */
 .fbs-home .merch-stage{position:sticky;top:0}
-.fbs-home .merch-stage-content{opacity:0}
-.fbs-home .merch-stage-rail{opacity:1!important}
 .fbs-home .merch-stage-intro,.fbs-home .merch-stage-content{will-change:opacity,transform}
+.fbs-home .merch-stage-word{display:inline-block;transform-origin:50% 50%}
 @media (prefers-reduced-motion:reduce){
   .fbs-home .merch-reveal-track{height:auto!important}
   .fbs-home .merch-stage{position:relative;height:auto!important;min-height:0;flex-direction:column;justify-content:flex-start;padding:90px 0 60px;gap:24px}
-  .fbs-home .merch-stage-intro,.fbs-home .merch-stage-content{position:relative;inset:auto;min-height:56vh;opacity:1!important;transform:none!important}
+  .fbs-home .merch-stage-content{position:relative;inset:auto;opacity:1!important}
   .fbs-home .merch-stage-rail{opacity:1!important;transform:none!important}
+  .fbs-home .merch-cta-block{opacity:1!important;transform:none!important}
 }
 
 .deal-ticket .deal-ticket-rows div[data-empty="true"] dd,.deal-ticket-rows div[data-empty="true"] dd{color:#5c5a55!important}
 .deal-ticket .deal-from,.deal-ticket .deal-side,.deal-ticket-rows dt{color:#3a3833!important}
 
 .deal-ticket .deal-serial span,.deal-ticket .deal-serial{color:#3a3833!important}
+
+/* Fan badge: scale the card artwork down on small screens like the reference (165px card) */
+@media (max-width:640px){
+  #join [role="button"] div[style*="preserve-3d"] > div > div{transform:scale(.635);transform-origin:0 0;width:157.48%!important;height:157.48%!important}
+}
