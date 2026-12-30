@@ -69,6 +69,16 @@ const PLATFORMS: Platform[] = [
 
 /* ------------------------------------------------------------------ */
 
+let homeLenis: Lenis | null = null;
+
+export function setHomeScrollLocked(locked: boolean) {
+  if (homeLenis) {
+    if (locked) homeLenis.stop();
+    else homeLenis.start();
+  }
+  document.body.style.overflow = locked ? "hidden" : "";
+}
+
 export function initHomeMotion(): Cleanup {
   const cleanups: Cleanup[] = [];
   const mm = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -144,12 +154,14 @@ export function initHomeMotion(): Cleanup {
 
   if (!reduce) {
     lenis = new Lenis({ duration: 1.05, smoothWheel: true, touchMultiplier: 1.4 });
+    homeLenis = lenis;
     const raf = (time: number) => lenis?.raf(time * 1000);
     gsap.ticker.add(raf);
     gsap.ticker.lagSmoothing(0);
     lenis.on("scroll", () => ScrollTrigger.update());
     cleanups.push(() => {
       gsap.ticker.remove(raf);
+      if (homeLenis === lenis) homeLenis = null;
       lenis?.destroy();
       lenis = null;
     });

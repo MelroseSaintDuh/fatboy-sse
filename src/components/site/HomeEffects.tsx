@@ -1,15 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { initHomeMotion, initOffscreenAnimationPause } from "./homeMotion";
+import { useEffect, useRef, useState } from "react";
+import { initHomeMotion, initOffscreenAnimationPause, setHomeScrollLocked } from "./homeMotion";
 
-const MENU = [
-  ["Music", "#stream"],
-  ["Video", "#video"],
-  ["Book", "#book"],
-  ["Merch", "#merch"],
-  ["Story", "#press"],
-  ["Backstage", "#join"],
+const MENU: Array<[string, string]> = [
+  ["MUSIC", "#stream"],
+  ["VIDEO", "#video"],
+  ["BOOK", "#book"],
+  ["MERCH", "#merch"],
+  ["STORY", "#press"],
+];
+
+const SOCIALS = [
+  ["Instagram", "https://www.instagram.com/fatboy/"],
+  ["SoundCloud", "https://soundcloud.com/fatboysse"],
+  ["Spotify", "https://open.spotify.com/artist/3z2IySIVkUy23tiLxLy4Wh"],
+  ["Apple Music", "https://music.apple.com/us/artist/fatboy-sse/1102463810"],
 ];
 
 /**
@@ -20,6 +26,102 @@ const MENU = [
  */
 export function HomeEffects() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closingRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+  const closeAfterRef = useRef<(() => void) | null>(null);
+
+  const finishClose = () => {
+    const dialog = dialogRef.current;
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    closingRef.current = false;
+    if (dialog) {
+      dialog.classList.remove("is-closing");
+      if (dialog.open) dialog.close();
+    }
+    setMenuOpen(false);
+    setHomeScrollLocked(false);
+    const after = closeAfterRef.current;
+    closeAfterRef.current = null;
+    const trigger = document.querySelector<HTMLButtonElement>(".navbar-menu-btn");
+    trigger?.focus({ preventScroll: true });
+    after?.();
+  };
+
+  const requestClose = (after?: () => void) => {
+    const dialog = dialogRef.current;
+    if (!dialog || !dialog.open || closingRef.current) return;
+    closeAfterRef.current = after ?? null;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finishClose();
+      return;
+    }
+    closingRef.current = true;
+    dialog.classList.add("is-closing");
+    closeTimerRef.current = window.setTimeout(finishClose, 260);
+  };
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    setHomeScrollLocked(true);
+    const closeBtn = dialog.querySelector<HTMLButtonElement>(".nav-menu-close");
+    closeBtn?.focus({ preventScroll: true });
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      closingRef.current = false;
+      dialog.classList.remove("is-closing");
+      if (dialog.open) dialog.close();
+      setHomeScrollLocked(false);
+    };
+  }, [menuOpen]);
+
+  const onDialogKeyDown = (e: React.KeyboardEvent<HTMLDialogElement>) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      requestClose();
+      return;
+    }
+    if (e.key !== "Tab") return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const items = Array.from(
+      dialog.querySelectorAll<HTMLElement>(".nav-menu-close, a[href]")
+    ).filter((el) => el.getClientRects().length > 0);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || !dialog.contains(active))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || !dialog.contains(active))) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
+  const onMenuLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (!href.startsWith("#")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    requestClose(() => {
+      const tmp = document.createElement("a");
+      tmp.href = href;
+      tmp.style.display = "none";
+      document.body.appendChild(tmp);
+      tmp.click();
+      tmp.remove();
+    });
+  };
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -150,13 +252,41 @@ export function HomeEffects() {
     return () => cleanups.forEach((fn) => fn());
   }, []);
 
-  if (!menuOpen) return null;
   return (
-    <div className="fbs-menu" role="dialog" aria-modal="true" aria-label="Menu">
-      <button type="button" className="fbs-menu-close" onClick={() => setMenuOpen(false)}>Close</button>
-      {MENU.map(([label, href]) => (
-        <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>
-      ))}
-    </div>
+    <dialog
+      ref={dialogRef}
+      className="nav-menu"
+      aria-label="Menu"
+      onCancel={(e) => {
+        e.preventDefault();
+        requestClose();
+      }}
+      onKeyDown={onDialogKeyDown}
+    >
+      <button
+        type="button"
+        className="nav-menu-close"
+        aria-label="Close menu"
+        onClick={() => requestClose()}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-x" aria-hidden="true">
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+      <ul className="nav-menu-links" role="list">
+        {MENU.map(([label, href]) => (
+          <li key={href}>
+            <a href={href} onClick={(e) => onMenuLinkClick(e, href)}>{label}</a>
+          </li>
+        ))}
+      </ul>
+      <a href="#book" className="nav-menu-cta" onClick={(e) => onMenuLinkClick(e, "#book")}>GET A FEATURE</a>
+      <div className="nav-menu-socials">
+        {SOCIALS.map(([label, href]) => (
+          <a key={href} href={href} target="_blank" rel="noopener noreferrer">{label}</a>
+        ))}
+      </div>
+    </dialog>
   );
 }

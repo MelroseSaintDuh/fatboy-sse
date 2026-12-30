@@ -10,10 +10,6 @@ body{cursor:auto}
 .fbs-topbar{z-index:9000;height:26px;color:#f5f5f5;border-bottom:1px solid rgba(61,220,132,.55);font-family:var(--font-geist),Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;pointer-events:none;background:#0a0a0a;justify-content:center;align-items:center;padding:0 12px;font-size:.62rem;font-weight:600;display:flex;position:fixed;top:0;left:0;right:0}
 .fbs-topbar b{color:var(--orange);font-weight:600;margin-right:8px}
 .navbar-logo-img.fbs-stamp{width:36px;height:36px;border-radius:50%;display:block}
-.fbs-menu{position:fixed;inset:0;z-index:210;background:rgba(10,10,10,.96);display:flex;flex-direction:column;justify-content:center;padding:90px clamp(24px,7vw,80px) 48px;gap:8px}
-.fbs-menu a{font-family:var(--font-display);font-size:clamp(2rem,9vw,4.4rem);line-height:1.04;color:#f5f5f5;text-decoration:none;text-transform:uppercase;letter-spacing:.01em}
-.fbs-menu a:hover,.fbs-menu a:focus-visible{color:var(--orange)}
-.fbs-menu-close{position:absolute;top:54px;right:24px;height:44px;padding:0 18px;border-radius:999px;background:var(--orange);color:#111;font-weight:700;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;border:0;cursor:pointer}
 /* hide our own shell and old widgets on the home page only */
 body:has(.hero-section) .site-header,body:has(.hero-section) .site-footer,body:has(.hero-section) .player,body:has(.hero-section) .live-pill,body:has(.hero-section) .skip-link{display:none!important}
 body:has(.hero-section) .site-shell{display:block}
@@ -59,4 +55,14 @@ body:has(.hero-section){background:#111}
 /* Fan badge: scale the card artwork down on small screens like the reference (165px card) */
 @media (max-width:640px){
   #join [role="button"] div[style*="preserve-3d"] > div > div{transform:scale(.635);transform-origin:0 0;width:157.48%!important;height:157.48%!important}
+}
+
+/* Mobile menu close animation (open animation and layout come from the reference nav-menu rules) */
+.nav-menu{line-height:1.5}
+.nav-menu.is-closing{animation:.25s ease-out nav-menu-out forwards}
+.nav-menu.is-closing::backdrop{animation:nav-menu-backdrop-out .25s ease-out forwards}
+@keyframes nav-menu-out{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-12px)}}
+@keyframes nav-menu-backdrop-out{0%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .nav-menu.is-closing,.nav-menu.is-closing::backdrop{animation:none}
 }
