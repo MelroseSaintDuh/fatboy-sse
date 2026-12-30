@@ -11,7 +11,7 @@ export default function PrivacyPage() {
     <>
       <header className="page-intro page-intro--ink">
         <div className="wrap">
-          <p className="index"><span>CH. 24</span> Privacy notes</p>
+          <p className="index"><span>08</span> Privacy notes</p>
           <h1 className="page-intro__title">What this channel <em>stores.</em></h1>
           <p className="page-intro__lead">
             This site collects only what it needs to answer booking inquiries and let the team run the control room. No advertising

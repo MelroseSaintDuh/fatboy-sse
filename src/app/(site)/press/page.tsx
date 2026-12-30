@@ -30,7 +30,7 @@ export default async function PressPage() {
     <>
       <header className="page-intro page-intro--ink">
         <div className="wrap">
-          <p className="index"><span>CH. 24</span> Press room</p>
+          <p className="index"><span>05</span> Press room</p>
           <h1 className="page-intro__title">The press <em>room.</em></h1>
           <p className="page-intro__lead">
             Verified interviews, articles and appearances, each linked to its original publisher. For requests, use the booking desk and
@@ -42,7 +42,7 @@ export default async function PressPage() {
             <span>Working bio · cited</span>
           </p>
         </div>
-        <span className="page-intro__line" aria-hidden="true">Press room · Verified sources only</span>
+        <span className="page-intro__line" aria-hidden="true">Verified sources only</span>
       </header>
 
       <section className="chapter chapter--chalk chapter--flush-top" aria-labelledby="coverage-title">

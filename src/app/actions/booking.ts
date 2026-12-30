@@ -37,10 +37,8 @@ export async function submitBookingAction(_prev: BookingActionState, formData: F
     if (raw.website.trim().length > 0) {
       return { status: "error", message: "Your inquiry could not be sent. Refresh the page and try again." };
     }
-    if (isSpamTiming(raw.form_started_at)) {
-      return { status: "error", message: "This form was sent too quickly or has expired. Refresh the page and try again." };
-    }
-
+    // Validate the fields first so a blank or incomplete form always gets clear field
+    // errors. The timing gate then still blocks a complete form that is sent too fast.
     const parsed = bookingSchema.safeParse(raw);
     const fieldErrors: Record<string, string> = {};
     if (!parsed.success) {
@@ -49,6 +47,9 @@ export async function submitBookingAction(_prev: BookingActionState, formData: F
         if (first) fieldErrors[key] = String(first);
       }
       return { status: "error", message: "Please fix the highlighted fields.", fieldErrors };
+    }
+    if (isSpamTiming(raw.form_started_at)) {
+      return { status: "error", message: "This form was sent too quickly or has expired. Refresh the page and try again." };
     }
     const data = parsed.data;
 

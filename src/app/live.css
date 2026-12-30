@@ -3,28 +3,31 @@
 .live-pill {
   position: fixed;
   left: 14px;
-  bottom: 92px;
+  bottom: 96px;
   z-index: 70;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   max-width: calc(100vw - 28px);
   flex-wrap: wrap;
-  padding: 7px 10px;
-  background: var(--ink);
+  padding: 6px 12px;
+  background: rgba(10, 10, 10, 0.86);
   color: var(--chalk-text);
-  border: 1px solid rgba(242, 245, 245, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 9px;
   line-height: 1.2;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.26);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
 }
 
 .live-pill__dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   flex: none;
   border-radius: 50%;
   background: var(--lime);
@@ -49,13 +52,14 @@
 
 .live-pill__btn {
   appearance: none;
-  border: 1px solid rgba(242, 245, 245, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
   background: transparent;
   color: var(--lime);
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
-  padding: 3px 6px;
+  padding: 2px 8px;
   cursor: pointer;
 }
 
@@ -72,8 +76,8 @@
   .live-pill {
     left: 10px;
     bottom: 78px;
-    font-size: 9px;
-    padding: 6px 8px;
+    font-size: 8.5px;
+    padding: 5px 10px;
   }
 }
 

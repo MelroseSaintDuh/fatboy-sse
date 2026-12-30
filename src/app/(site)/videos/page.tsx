@@ -21,7 +21,7 @@ export default async function VideosPage() {
     <>
       <header className="page-intro page-intro--ink">
         <div className="wrap">
-          <p className="index"><span>CH. 24</span> Video &amp; media</p>
+          <p className="index"><span>02</span> Video &amp; media</p>
           <h1 className="page-intro__title">The tape <em>library.</em></h1>
           <p className="page-intro__lead">
             Official music videos, freestyles, performances, interviews and the comedy clips that built the following. Every tape opens from
@@ -33,7 +33,7 @@ export default async function VideosPage() {
             <span>Source: official YouTube channels</span>
           </p>
         </div>
-        <span className="page-intro__line" aria-hidden="true">Tape library · Press play to load</span>
+        <span className="page-intro__line" aria-hidden="true">Official FATBOY SSE YouTube channel</span>
       </header>
 
       <section className="chapter chapter--ink chapter--flush-top" aria-label="Video library">

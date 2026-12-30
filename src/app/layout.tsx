@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bowlby_One, Instrument_Sans, DM_Mono } from "next/font/google";
+import { Archivo, Geist } from "next/font/google";
 import { getSeoSettings, getSiteSettings } from "@/lib/repository";
 import { getSiteUrl } from "@/lib/format";
 import "./globals.css";
@@ -8,9 +8,10 @@ import "./live.css";
 
 // Font faces set --ff-* on <html>; globals.css maps those to the --font-* design tokens.
 // Keeping the names separate avoids a self-referencing custom property that falls back to Times.
-const display = Bowlby_One({ weight: "400", subsets: ["latin"], variable: "--ff-display", display: "swap" });
-const body = Instrument_Sans({ subsets: ["latin"], variable: "--ff-body", display: "swap" });
-const mono = DM_Mono({ weight: ["400", "500"], subsets: ["latin"], variable: "--ff-mono", display: "swap" });
+// Archivo (wide variable axis) carries display, Geist carries body and labels.
+const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--ff-display", display: "swap" });
+const body = Geist({ subsets: ["latin"], variable: "--ff-body", display: "swap" });
+const mono = Geist({ subsets: ["latin"], variable: "--ff-mono", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const [seo, site] = await Promise.all([getSeoSettings(), getSiteSettings()]);
@@ -50,8 +51,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0C1113",
-  colorScheme: "light",
+  themeColor: "#111111",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

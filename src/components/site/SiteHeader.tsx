@@ -44,8 +44,8 @@ export function SiteHeader({ nav, socials }: { nav: NavItem[]; socials: SocialLi
   }, [open]);
 
   const solid = scrolled || open || !isHome;
-  const desktopNav = nav.filter((n) => !(n.href === "/booking"));
-  const bookItem = nav.find((n) => n.href === "/booking");
+  const desktopNav = nav.filter((n) => n.href !== "/booking");
+  const bookHref = nav.find((n) => n.href === "/booking")?.href || "/booking";
 
   return (
     <header className={cn("site-header", solid && "is-solid", open && "is-open")}>
@@ -53,8 +53,8 @@ export function SiteHeader({ nav, socials }: { nav: NavItem[]; socials: SocialLi
         <Link href="/" className="brand">
           <span className="brand__mark" aria-hidden="true"><span>FB</span><span>SSE</span></span>
           <span className="brand__text">
-            <strong>Fatboy SSE</strong>
-            <span className="mono">CH. 24 · HQ</span>
+            <strong>FATBOY SSE</strong>
+            <span className="mono">Irvington, NJ</span>
           </span>
         </Link>
 
@@ -69,28 +69,27 @@ export function SiteHeader({ nav, socials }: { nav: NavItem[]; socials: SocialLi
               {item.label}
             </Link>
           ))}
-          <Link href={bookItem?.href || "/booking"} className="btn btn--cobalt site-nav__cta">
-            Book now <ArrowUpRightIcon width={16} height={16} />
-          </Link>
         </nav>
 
-        <button
-          type="button"
-          className="menu-toggle"
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((v) => !v)}
-        >
-          <span className="mono">{open ? "Close" : "Menu"}</span>
-          {open ? <CloseIcon /> : <span className="menu-toggle__bars" aria-hidden="true"><i /><i /></span>}
-        </button>
+        <div className="site-header__actions">
+          <Link href={bookHref} className="btn btn--lime site-nav__cta">Book now</Link>
+          <button
+            type="button"
+            className="menu-toggle"
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <CloseIcon width={20} height={20} /> : <span className="menu-toggle__bars" aria-hidden="true"><i /><i /></span>}
+          </button>
+        </div>
       </div>
 
       {open && (
         <div className="mobile-menu" id="mobile-menu">
           <div className="mobile-menu__inner">
-            <p className="mono mobile-menu__kicker">Tonight&apos;s schedule</p>
+            <p className="mono mobile-menu__kicker">Menu</p>
             <nav aria-label="Mobile primary">
               <ol className="mobile-menu__list">
                 {nav.map((item, i) => (
@@ -104,16 +103,16 @@ export function SiteHeader({ nav, socials }: { nav: NavItem[]; socials: SocialLi
                     >
                       <span className="mono">{String(i + 1).padStart(2, "0")}</span>
                       <strong>{item.label}</strong>
-                      <ArrowUpRightIcon />
+                      <ArrowUpRightIcon width={20} height={20} />
                     </Link>
                   </li>
                 ))}
               </ol>
             </nav>
             <div className="mobile-menu__foot">
-              <p className="mono">Follow the channel</p>
+              <p className="mono">Follow</p>
               <div className="mobile-menu__socials">
-                {socials.slice(0, 5).map((s) => (
+                {socials.slice(0, 6).map((s) => (
                   <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{s.platform}</a>
                 ))}
               </div>

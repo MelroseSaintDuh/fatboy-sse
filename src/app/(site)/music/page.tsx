@@ -16,7 +16,7 @@ export default async function MusicPage() {
     <>
       <header className="page-intro page-intro--ink">
         <div className="wrap">
-          <p className="index"><span>CH. 24</span> Music</p>
+          <p className="index"><span>01</span> Music</p>
           <h1 className="page-intro__title">The <em>catalogue.</em></h1>
           <p className="page-intro__lead">
             Albums, mixtapes, singles, collaborations and featured appearances. Every entry is listed from the official Apple Music catalogue.
@@ -28,7 +28,7 @@ export default async function MusicPage() {
             <span>Source: Apple Music</span>
           </p>
         </div>
-        <span className="page-intro__line" aria-hidden="true">Now showing · Side A / Side B</span>
+        <span className="page-intro__line" aria-hidden="true">Official Apple Music catalogue</span>
       </header>
 
       <section className="chapter chapter--chalk chapter--flush-top" aria-label="Discography">

@@ -17,7 +17,7 @@ export default async function EventsPage() {
     <>
       <header className="page-intro page-intro--ink">
         <div className="wrap">
-          <p className="index"><span>CH. 24</span> Dates &amp; bulletins</p>
+          <p className="index"><span>07</span> Dates &amp; bulletins</p>
           <h1 className="page-intro__title">On the <em>calendar.</em></h1>
           <p className="page-intro__lead">
             Confirmed appearances and official announcements, posted by the team. If a date is not on this page, it is not confirmed.

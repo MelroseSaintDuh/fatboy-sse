@@ -17,7 +17,7 @@ export default async function SocialPage() {
     <>
       <header className="page-intro page-intro--ink">
         <div className="wrap">
-          <p className="index"><span>CH. 24</span> The wire</p>
+          <p className="index"><span>03</span> The wire</p>
           <h1 className="page-intro__title">Straight from <em>the source.</em></h1>
           <p className="page-intro__lead">
             Curated posts from Fatboy SSE&apos;s official channels. We do not scrape Instagram, TikTok or Facebook, and we do not run a widget

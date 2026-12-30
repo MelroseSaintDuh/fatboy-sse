@@ -16,7 +16,7 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
     <>
       <header className="page-intro page-intro--ink">
         <div className="wrap">
-          <p className="index"><span>CH. 24</span> Booking desk</p>
+          <p className="index"><span>06</span> Booking desk</p>
           <h1 className="page-intro__title">Book the <em>next one.</em></h1>
           <p className="page-intro__lead">{settings.bookingIntro}</p>
           <p className="page-intro__meta">

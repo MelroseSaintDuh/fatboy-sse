@@ -18,7 +18,7 @@ export default async function StoryPage() {
     <>
       <header className="page-intro page-intro--ink">
         <div className="wrap">
-          <p className="index"><span>CH. 24</span> Story &amp; career record</p>
+          <p className="index"><span>04</span> Story &amp; career record</p>
           <h1 className="page-intro__title">Irvington <em>made.</em></h1>
           <p className="page-intro__lead">
             Tyriq Thomas Kimbrough — Fatboy SSE — is a rapper, comedian and entertainer from Irvington, New Jersey. This is the verified record:
@@ -30,7 +30,7 @@ export default async function StoryPage() {
             <span>Rapper · comedian · entertainer</span>
           </p>
         </div>
-        <span className="page-intro__line" aria-hidden="true">The verified record · Updated by the team</span>
+        <span className="page-intro__line" aria-hidden="true">The verified record</span>
       </header>
 
       <section className="chapter chapter--chalk" aria-labelledby="bio-title">
