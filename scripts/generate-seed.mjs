@@ -46,6 +46,11 @@ const cleanTitle = (name) =>
 /* ------------------------------ MUSIC ------------------------------ */
 
 const curated = {
+  "6851970914": {
+    description:
+      "Single by Mamba Cinco featuring Hbk Deniro and Fatboy SSE, released December 26, 2026 on VibeGod ent. Fatboy SSE appears as a featured artist.",
+    label: "VibeGod ent.",
+  },
   "1781750635": {
     description:
       "The 14-track album from Fatboy SSE, released November 26, 2024. It includes \"Lose You\" and \"Sexy n' You Know It.\"",
@@ -92,7 +97,16 @@ const FEATURED_SLUGS = new Set([
   "love-yourself",
 ]);
 // Apple lists the 2 Fat project under a second artist page.
-const EXTRA_COLLECTION_IDS = ["1273868901"];
+// 6851970914 is Mamba Cinco's "PINK (feat. Hbk Deniro & Fatboy SSE)" (Fatboy SSE as featured artist).
+const EXTRA_COLLECTION_IDS = ["1273868901", "6851970914"];
+const RELEASE_OVERRIDES = {
+  "6851970914": {
+    kind: "featured",
+    credits: "Mamba Cinco",
+    featured_artists: ["Hbk Deniro", "Fatboy SSE"],
+    artwork_url: "/assets/music/pink-feat-hbk-deniro-fatboy-sse.webp",
+  },
+};
 
 async function buildReleases() {
   const lookup = await getJson(
@@ -102,7 +116,7 @@ async function buildReleases() {
   for (const id of EXTRA_COLLECTION_IDS) {
     const extra = await getJson(`https://itunes.apple.com/lookup?id=${id}&entity=album`);
     const c = extra.results.find((x) => x.wrapperType === "collection");
-    if (c) collections.push({ ...c, artistName: "Fatboy Sse", _extra: true });
+    if (c) collections.push({ ...c, artistName: id === "6851970914" ? c.artistName : "Fatboy Sse", _extra: true });
   }
   // De-duplicate re-uploads of the same title and date, keeping the earliest id.
   const seen = new Set();
@@ -161,13 +175,15 @@ async function buildReleases() {
       }
       if (/^fatboy sse &/i.test(c.artistName || "")) kind = "collaboration";
       if (/&\s*fatboy sse|fatboy sse\s*&/i.test(rawName)) kind = "collaboration";
+      const override = RELEASE_OVERRIDES[id];
+      if (override) kind = override.kind;
 
       let slug = slugify(rawName);
       if (usedSlugs.has(slug)) slug = `${slug}-${date ? date.slice(0, 4) : id.slice(-4)}`;
       if (usedSlugs.has(slug)) slug = `${slug}-${id.slice(-4)}`;
       usedSlugs.add(slug);
 
-      const art = (c.artworkUrl100 || "").replace("100x100bb", "1000x1000bb");
+      const art = override?.artwork_url || (c.artworkUrl100 || "").replace("100x100bb", "1000x1000bb");
       let label = c.copyright || "";
       const notes = curated[id];
       releases.push({
@@ -178,9 +194,9 @@ async function buildReleases() {
         artwork_url: art,
         artwork_alt: `Cover art for ${rawName} by ${c.artistName || "Fatboy SSE"}`,
         description: notes?.description || null,
-        credits: null,
+        credits: override?.credits || null,
         label: notes?.label || null,
-        featured_artists: [],
+        featured_artists: override?.featured_artists || [],
         streaming_links: {
           apple_music: (c.collectionViewUrl || "").split("?")[0],
           ...(SPOTIFY[id] ? { spotify: SPOTIFY[id] } : {}),

@@ -229,6 +229,42 @@
   ],
   "releases": [
     {
+      "slug": "pink-feat-hbk-deniro-fatboy-sse",
+      "title": "PINK (feat. Hbk Deniro & Fatboy SSE)",
+      "kind": "featured",
+      "release_date": "2026-12-26",
+      "artwork_url": "/assets/music/pink-feat-hbk-deniro-fatboy-sse.webp",
+      "artwork_alt": "Cover art for PINK (feat. Hbk Deniro & Fatboy SSE) by Mamba Cinco",
+      "description": "Single by Mamba Cinco featuring Hbk Deniro and Fatboy SSE, released December 26, 2026 on VibeGod ent. Fatboy SSE appears as a featured artist.",
+      "credits": "Mamba Cinco",
+      "label": "VibeGod ent.",
+      "featured_artists": [
+        "Hbk Deniro",
+        "Fatboy SSE"
+      ],
+      "streaming_links": {
+        "apple_music": "https://music.apple.com/us/album/pink-feat-hbk-deniro-fatboy-sse-single/6851970914"
+      },
+      "embed_url": "https://embed.music.apple.com/us/album/6851970914",
+      "source_name": "Apple Music catalogue",
+      "source_url": "https://music.apple.com/us/album/pink-feat-hbk-deniro-fatboy-sse-single/6851970914",
+      "apple_collection_id": "6851970914",
+      "copyright": "℗ 2026 VibeGod ent",
+      "status": "published",
+      "featured": false,
+      "sort_order": 0,
+      "tracks": [
+        {
+          "title": "PINK (feat. Hbk Deniro & Fatboy SSE)",
+          "position": 1,
+          "duration_ms": 127032,
+          "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0d/da/b8/0ddab836-8942-627f-8694-d6540fd4c76c/mzaf_749605352346696232.plus.aac.p.m4a",
+          "apple_track_id": "6851970915",
+          "featured_artists": []
+        }
+      ]
+    },
+    {
       "slug": "julio-dreams",
       "title": "Julio Dreams",
       "kind": "single",
